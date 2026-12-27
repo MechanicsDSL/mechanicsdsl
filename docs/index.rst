@@ -76,6 +76,7 @@ Documentation Contents
    user_guide/dsl_syntax
    user_guide/physics_background
    user_guide/code_generation
+   user_guide/input_shaping
    user_guide/performance_optimization
    user_guide/cuda_guide
 

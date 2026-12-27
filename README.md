@@ -42,6 +42,7 @@ compiler.plot(solution)
 | **Symbolic engine** | Derives equations of motion from Lagrangians or Hamiltonians, built on SymPy |
 | **Embedded C** | Bare-metal Cortex-M output with no libm dependency, compile-verified under `-Wall -Wextra` |
 | **Code generation** | Twelve targets: C++, Python, Rust, Julia, CUDA, Fortran, MATLAB, JavaScript, OpenMP, WebAssembly, Arduino, ARM |
+| **Input shaping** | Moves cranes, arms and booms without leaving them swinging: `mechanicsdsl shape crane.mdsl --drive x` writes the C for the controller |
 | **JAX backend** | GPU acceleration with JIT compilation and automatic differentiation |
 | **Inverse problems** | Parameter estimation, sensitivity analysis, MCMC uncertainty quantification |
 | **Jupyter integration** | `%%mechanicsdsl` magic commands for interactive notebooks |

@@ -1,0 +1,21 @@
+\system{crane_with_hook}
+\defvar{x}{Position}{m}
+\defvar{alpha}{Angle}{rad}
+\defvar{beta}{Angle}{rad}
+\parameter{M}{50.0}{kg}
+\parameter{m1}{8.0}{kg}
+\parameter{m2}{20.0}{kg}
+\parameter{l1}{2.0}{m}
+\parameter{l2}{0.8}{m}
+\parameter{g}{9.81}{m/s^2}
+\lagrangian{
+    \frac{1}{2}*(M + m1 + m2)*\dot{x}^2
+    + (m1 + m2)*l1*\dot{x}*\dot{alpha}*\cos{alpha}
+    + m2*l2*\dot{x}*\dot{beta}*\cos{beta}
+    + \frac{1}{2}*(m1 + m2)*l1^2*\dot{alpha}^2
+    + \frac{1}{2}*m2*l2^2*\dot{beta}^2
+    + m2*l1*l2*\dot{alpha}*\dot{beta}*\cos{alpha - beta}
+    + (m1 + m2)*g*l1*\cos{alpha}
+    + m2*g*l2*\cos{beta}
+}
+\initial{x=0, x_dot=0, alpha=0, alpha_dot=0, beta=0, beta_dot=0}

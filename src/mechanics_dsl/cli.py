@@ -286,6 +286,53 @@ def cmd_export(args):
     return 0
 
 
+def cmd_shape(args):
+    """Design an input shaper that moves a machine without leaving it swinging."""
+    from mechanics_dsl import PhysicsCompiler
+    from mechanics_dsl.control import SwayModel
+
+    input_path = Path(args.input)
+    if not input_path.exists():
+        print(f"Error: Input file '{args.input}' not found", file=sys.stderr)
+        return 1
+
+    compiler = PhysicsCompiler()
+    result = compiler.compile_dsl(input_path.read_text(encoding="utf-8"), closed_form=False)
+    if not result.get("success", False):
+        print(f"Compilation failed: {result.get('error', 'Unknown error')}", file=sys.stderr)
+        return 1
+
+    try:
+        position = {}
+        for item in args.at or []:
+            name, _, value = item.partition("=")
+            if not value:
+                raise ValueError(f"--at expects name=value, not '{item}'")
+            position[name.strip()] = float(value)
+        model = SwayModel(compiler, args.drive, position)
+        shaper = model.shaper(args.kind, damping=args.damping)
+        code = shaper.to_c(args.dt, args.name)
+    except ValueError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+
+    print("Sway:")
+    for mode in model.modes:
+        used = any(abs(mode.frequency - m.frequency) < 1e-12 for m in shaper.modes)
+        print(
+            f"  {mode.frequency:8.4g} Hz  damping {mode.damping:.3g}  "
+            f"share {mode.share:.3g}{'' if used else '  (ignored)'}"
+        )
+    low, high = shaper.frequency_band()
+    print(f"Shaper: {shaper.kind.upper()}, adds {shaper.duration:.3g} s to each move")
+    print(f"Works while the slowest true frequency is between {low:.3g} and {high:.3g} Hz")
+
+    output = Path(args.output) if args.output else Path(f"{input_path.stem}_shaper.h")
+    output.write_text(code, encoding="utf-8")
+    print(f"Wrote {output}")
+    return 0
+
+
 def cmd_validate(args):
     """Validate a DSL file without running simulation."""
     from mechanics_dsl import PhysicsCompiler
@@ -426,6 +473,29 @@ Examples:
         "--points", "-n", type=int, default=1000, help="Number of time points (default: 1000)"
     )
 
+    # shape command
+    shape_parser = subparsers.add_parser(
+        "shape", help="Move a machine without leaving it swinging (input shaping)"
+    )
+    shape_parser.add_argument("input", help="Input DSL file (.mdsl)")
+    shape_parser.add_argument(
+        "--drive", "-d", required=True, action="append", help="Driven coordinate (repeatable)"
+    )
+    shape_parser.add_argument(
+        "--at", action="append", metavar="NAME=VALUE", help="Resting position (repeatable)"
+    )
+    shape_parser.add_argument(
+        "--kind", choices=["zv", "zvd", "zvdd"], default="zvd", help="Shaper (default: zvd)"
+    )
+    shape_parser.add_argument(
+        "--damping", type=float, help="Measured damping ratio, in place of the model's"
+    )
+    shape_parser.add_argument(
+        "--dt", type=float, default=0.01, help="Controller period in seconds (default: 0.01)"
+    )
+    shape_parser.add_argument("--name", default="shaper", help="Name used in the C code")
+    shape_parser.add_argument("--output", "-o", help="Output header file")
+
     # validate command
     validate_parser = subparsers.add_parser("validate", help="Validate a DSL file")
     validate_parser.add_argument("input", help="Input DSL file (.mdsl)")
@@ -450,6 +520,7 @@ Examples:
         "compile": cmd_compile,
         "run": cmd_run,
         "export": cmd_export,
+        "shape": cmd_shape,
         "validate": cmd_validate,
         "info": cmd_info,
         "repl": cmd_repl,

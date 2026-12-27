@@ -11,6 +11,9 @@ mechanicsdsl run pendulum.mdsl --t-span 0,20 --animate
 # Compile to C++
 mechanicsdsl compile double_pendulum.mdsl --target cpp
 
+# Move a crane without leaving the load swinging
+mechanicsdsl shape gantry_crane.mdsl --drive x --output crane.h
+
 # Export results to CSV
 mechanicsdsl export kepler_orbit.mdsl --format csv --output orbit.csv
 ```
@@ -24,6 +27,8 @@ mechanicsdsl export kepler_orbit.mdsl --format csv --output orbit.csv
 | `damped_oscillator.mdsl` | Damped harmonic motion | Classical, Dissipation |
 | `coupled_oscillators.mdsl` | Energy transfer between masses | Classical, Coupled |
 | `kepler_orbit.mdsl` | Planetary orbit | Classical, Central Force |
+| `gantry_crane.mdsl` | Trolley with a hanging load | Classical, Control |
+| `crane_with_hook.mdsl` | Trolley, hook and load: two ways to swing | Classical, Control |
 
 ## DSL Syntax
 
