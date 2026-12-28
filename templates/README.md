@@ -8,26 +8,6 @@ Starter templates for new projects using MechanicsDSL.
 Simple starter for learning MechanicsDSL.
 - Single DSL file
 - Basic simulation script
-- README with instructions
-
-### `research/`
-Template for academic research projects.
-- Data pipeline setup
-- Jupyter notebooks
-- Paper-ready figure generation
-- BibTeX citations
-
-### `game-physics/`
-Integration with game engines.
-- Unity/Unreal export setup
-- Real-time simulation
-- Visual debugging
-
-### `embedded/`
-For ARM/embedded systems.
-- Arduino integration
-- Minimal dependencies
-- Cross-compilation support
 
 ## Usage
 
@@ -44,7 +24,6 @@ python simulate.py
 ## Template Structure
 
 Each template includes:
-- `README.md` — Setup and usage instructions
 - `mechanicsdsl.json` — Project configuration
 - `*.mdsl` — Example DSL files
 - `simulate.py` — Basic simulation script

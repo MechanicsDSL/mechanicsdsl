@@ -8,6 +8,8 @@ import atexit
 from pathlib import Path
 from typing import Optional
 
+from .cli import __version__
+
 # readline is optional (not available on Windows)
 try:
     import readline
@@ -26,9 +28,11 @@ except ImportError:
     list_presets = None
 
 
-REPL_BANNER = """
+_TITLE = f"MechanicsDSL Interactive REPL v{__version__}"
+
+REPL_BANNER = f"""
 ╔══════════════════════════════════════════════════════════════╗
-║           MechanicsDSL Interactive REPL v2.1.2               ║
+║{_TITLE:^62}║
 ╠══════════════════════════════════════════════════════════════╣
 ║  Commands:                                                   ║
 ║    :help          Show this help                             ║

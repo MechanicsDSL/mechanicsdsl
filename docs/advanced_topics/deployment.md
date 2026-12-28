@@ -8,10 +8,10 @@ This guide covers deploying MechanicsDSL in various environments.
 
 ```bash
 # Build image
-docker build -t mechanicsdsl:2.0 .
+docker build -t mechanicsdsl:2.2.1 .
 
 # Run API server
-docker run -d -p 8000:8000 mechanicsdsl:2.0 \
+docker run -d -p 8000:8000 mechanicsdsl:2.2.1 \
     python -m mechanics_dsl.server
 ```
 
@@ -32,7 +32,7 @@ docker compose up -d --scale worker=4
 
 ```bash
 # Build GPU image
-docker build --target runtime-gpu -t mechanicsdsl:2.0-gpu .
+docker build --target runtime-gpu -t mechanicsdsl:2.2.1-gpu .
 
 # Run with GPU
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up
@@ -66,7 +66,7 @@ spec:
     spec:
       containers:
       - name: api
-        image: mechanicsdsl:2.0
+        image: mechanicsdsl:2.2.1
         ports:
         - containerPort: 8000
         resources:

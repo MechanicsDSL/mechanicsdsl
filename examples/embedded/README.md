@@ -78,6 +78,6 @@ pip install mechanicsdsl-core[embedded]
 
 ## See Also
 
-- [ARM Optimization Guide](../../docs/arm_optimization.md)
+- [ARM Optimization Guide](../../docs/advanced_topics/arm_optimization.md)
 - [C++ CMake Example](../codegen/cpp_cmake_example/)
 - [Rust Cargo Example](../codegen/rust_cargo_example/)
