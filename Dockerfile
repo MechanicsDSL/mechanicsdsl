@@ -3,11 +3,11 @@
 # ============================================================================
 # Multi-stage build for optimized production image
 #
-# Build: docker build -t mechanicsdsl:2.1.2 .
-# Run:   docker run -it mechanicsdsl:2.1.2
+# Build: docker build -t mechanicsdsl:2.2.1 .
+# Run:   docker run -it mechanicsdsl:2.2.1
 #
 # GPU Build (requires nvidia-docker):
-#   docker build --build-arg GPU=true -t mechanicsdsl:2.1.2-gpu .
+#   docker build --build-arg GPU=true -t mechanicsdsl:2.2.1-gpu .
 # ============================================================================
 
 # Build arguments
@@ -124,7 +124,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 # Metadata
 LABEL org.opencontainers.image.title="MechanicsDSL" \
       org.opencontainers.image.description="Domain-Specific Language for Classical Mechanics" \
-      org.opencontainers.image.version="2.0.0" \
+      org.opencontainers.image.version="2.2.1" \
       org.opencontainers.image.vendor="MechanicsDSL" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.source="https://github.com/MechanicsDSL/mechanicsdsl"

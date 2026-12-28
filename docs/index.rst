@@ -147,6 +147,8 @@ Documentation Contents
    advanced_topics/performance
    advanced_topics/extending
    advanced_topics/architecture
+   advanced_topics/arm_optimization
+   advanced_topics/deployment
 
 .. toctree::
    :maxdepth: 1

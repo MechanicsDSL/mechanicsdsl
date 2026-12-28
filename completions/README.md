@@ -4,51 +4,9 @@ Shell completion scripts for the `mechanicsdsl` CLI.
 
 ## Installation
 
+Copy the script for your shell.
+
 ### Bash
-
-Add to your `~/.bashrc`:
-
-```bash
-eval "$(_MECHANICSDSL_COMPLETE=bash_source mechanicsdsl)"
-```
-
-Or save to a file:
-
-```bash
-_MECHANICSDSL_COMPLETE=bash_source mechanicsdsl > ~/.mechanicsdsl-complete.bash
-echo '. ~/.mechanicsdsl-complete.bash' >> ~/.bashrc
-```
-
-### Zsh
-
-Add to your `~/.zshrc`:
-
-```zsh
-eval "$(_MECHANICSDSL_COMPLETE=zsh_source mechanicsdsl)"
-```
-
-Or save to a file:
-
-```zsh
-_MECHANICSDSL_COMPLETE=zsh_source mechanicsdsl > ~/.mechanicsdsl-complete.zsh
-echo '. ~/.mechanicsdsl-complete.zsh' >> ~/.zshrc
-```
-
-### Fish
-
-Save to Fish completions directory:
-
-```fish
-_MECHANICSDSL_COMPLETE=fish_source mechanicsdsl > ~/.config/fish/completions/mechanicsdsl.fish
-```
-
----
-
-## Manual Completion Scripts
-
-If the automatic generation doesn't work, use these manual scripts.
-
-### Bash (Manual)
 
 Save as `~/.mechanicsdsl-complete.bash`:
 
@@ -61,7 +19,7 @@ _mechanicsdsl_completion() {
     
     # Commands
     if [[ ${COMP_CWORD} == 1 ]]; then
-        opts="compile run export validate info --help --version"
+        opts="compile run export validate info shape --help --version"
         COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
         return 0
     fi
@@ -159,7 +117,7 @@ _mechanicsdsl_completion() {
 complete -F _mechanicsdsl_completion mechanicsdsl
 ```
 
-### Zsh (Manual)
+### Zsh
 
 Save as `~/.mechanicsdsl-complete.zsh`:
 
@@ -174,6 +132,7 @@ _mechanicsdsl() {
         'export:Export simulation results'
         'validate:Validate a DSL file'
         'info:Show version and system info'
+        'shape:Move a machine without leaving it swinging'
     )
     
     local -a targets
@@ -234,7 +193,7 @@ _mechanicsdsl() {
 _mechanicsdsl "$@"
 ```
 
-### Fish (Manual)
+### Fish
 
 Save as `~/.config/fish/completions/mechanicsdsl.fish`:
 
@@ -247,6 +206,7 @@ complete -c mechanicsdsl -n "__fish_use_subcommand" -a run -d "Run a simulation"
 complete -c mechanicsdsl -n "__fish_use_subcommand" -a export -d "Export simulation results"
 complete -c mechanicsdsl -n "__fish_use_subcommand" -a validate -d "Validate a DSL file"
 complete -c mechanicsdsl -n "__fish_use_subcommand" -a info -d "Show version and system info"
+complete -c mechanicsdsl -n "__fish_use_subcommand" -a shape -d "Move a machine without leaving it swinging"
 
 # compile subcommand
 complete -c mechanicsdsl -n "__fish_seen_subcommand_from compile" -s t -l target -d "Target language" -xa "cpp cuda rust julia fortran matlab javascript wasm python arduino openmp"
