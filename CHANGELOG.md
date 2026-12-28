@@ -5,6 +5,23 @@ All notable changes to MechanicsDSL will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [2.2.0] - 2026-12-27
+
+### Added
+
+- **Input shaping** (`mechanics_dsl.control`): move a crane, arm or boom without
+  leaving it swinging. `SwayModel` finds how a compiled system swings when chosen
+  coordinates are driven, `InputShaper` designs the command filter (ZV, ZVD or
+  ZVDD, for one or several modes), and `to_c()` writes it as a C99 header.
+- `mechanicsdsl shape FILE --drive COORDINATE` does the same from the command line.
+- `PhysicsCompiler.mass_matrix_form()` returns the equations as `M q'' = F`.
+- `compile_dsl(..., closed_form=False)` keeps the mass matrix and skips solving for
+  each acceleration symbolically. A crane with a hook and load compiles in about
+  1 s, not 40.
+- Example systems `gantry_crane.mdsl` and `crane_with_hook.mdsl`.
+
 ## [2.1.4] - 2026-11-01
 
 ### Code generation: every target now checked against a reference solution

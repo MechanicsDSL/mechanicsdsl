@@ -272,6 +272,8 @@ class PhysicsCompiler:
         self.forces: List[Tuple[Optional[str], Expression]] = []
         self.damping_forces: List[Expression] = []
         self.rayleigh_dissipation: Optional[Expression] = None
+        self._matrix_form: Optional[Tuple[sp.Matrix, sp.Matrix, List[str]]] = None
+        self._closed_form = True
         self.initial_conditions: Dict[str, float] = {}
         self.fluid_particles: List[Dict[str, float]] = []  # [{'x': 1.0, 'y': 2.0, 'm': 0.01}, ...]
         self.boundary_particles: List[Dict[str, float]] = []
@@ -324,6 +326,7 @@ class PhysicsCompiler:
         self.forces = []
         self.damping_forces = []
         self.rayleigh_dissipation = None
+        self._matrix_form = None
         self.initial_conditions = {}
         self.fluid_particles = []
         self.boundary_particles = []
@@ -376,7 +379,11 @@ class PhysicsCompiler:
 
     @profile_function
     def compile_dsl(
-        self, dsl_source: str, use_hamiltonian: bool = False, use_constraints: bool = True
+        self,
+        dsl_source: str,
+        use_hamiltonian: bool = False,
+        use_constraints: bool = True,
+        closed_form: bool = True,
     ) -> dict:
         """
         Complete compilation pipeline with comprehensive validation.
@@ -385,6 +392,10 @@ class PhysicsCompiler:
             dsl_source: DSL source code (must be non-empty string)
             use_hamiltonian: Force Hamiltonian formulation
             use_constraints: Apply constraint handling
+            closed_form: Solve for each acceleration symbolically where that is
+                practical. Set to False to keep the mass matrix and solve numerically
+                at each step, which compiles coupled systems much faster when the
+                formulas themselves are not needed.
 
         Returns:
             Compilation result dictionary with 'success' key
@@ -449,9 +460,15 @@ class PhysicsCompiler:
             logger.error(f"compile_dsl: {error_msg}")
             raise TypeError(error_msg)
 
+        if not isinstance(closed_form, bool):
+            error_msg = f"closed_form must be bool, got {type(closed_form).__name__}"
+            logger.error(f"compile_dsl: {error_msg}")
+            raise TypeError(error_msg)
+
         # Reset any state left over from a previous compile_dsl() on this
         # instance so systems don't bleed into each other.
         self._reset_system_state()
+        self._closed_form = closed_form
 
         start_time = time.time()
         logger.info(f"Starting DSL compilation (source length: {len(dsl_source)} chars)")
@@ -941,8 +958,13 @@ class PhysicsCompiler:
                         }
                     )
 
-    def derive_equations(self) -> Dict[str, sp.Expr]:
-        """Derive equations using Lagrangian formulation (Patched for Forces)"""
+    def _equations_of_motion(self) -> Tuple[List[sp.Expr], List[str]]:
+        """
+        Euler-Lagrange equations with applied forces and dissipation included.
+
+        Returns:
+            (expressions equal to zero, coordinate names in the same order)
+        """
         if self.lagrangian is None:
             raise ValueError("No Lagrangian defined")
 
@@ -1004,11 +1026,34 @@ class PhysicsCompiler:
                     # Add to equation: EL_i + Q_dissip = 0 (dissipation opposes motion)
                     eq_list[i] = eq_list[i] - Q_dissip
 
+        return eq_list, coordinates
+
+    def mass_matrix_form(self) -> Tuple[sp.Matrix, sp.Matrix, List[str]]:
+        """
+        The equations of motion as M(q, q_dot) * q_ddot = F(q, q_dot).
+
+        Forces and Rayleigh dissipation are included in F. Parameters are left as
+        symbols; their values are in ``parameters_def``.
+
+        Returns:
+            (M, F, coordinate names)
+        """
+        if self._matrix_form is None:
+            eq_list, coordinates = self._equations_of_motion()
+            M, F = self.symbolic.mass_matrix_form(eq_list, coordinates)
+            self._matrix_form = (M, F, coordinates)
+        return self._matrix_form
+
+    def derive_equations(self) -> Dict[str, sp.Expr]:
+        """Derive equations using Lagrangian formulation (Patched for Forces)"""
+        eq_list, coordinates = self._equations_of_motion()
+
         # 4. Extract the linear system M(q,q̇)·q̈ = F(q,q̇). Euler-Lagrange
         # equations are always linear in the accelerations, so this is cheap
         # and gives us both the conditioning diagnostic and the escape hatch
         # for large systems.
         M, F = self.symbolic.mass_matrix_form(eq_list, coordinates)
+        self._matrix_form = (M, F, coordinates)
 
         cond_warning = self._mass_matrix_conditioning_warning(M, coordinates)
         if cond_warning:
@@ -1016,12 +1061,13 @@ class PhysicsCompiler:
 
         # 5. Large coupled systems: symbolic inversion of M blows up
         # factorially, so defer the M⁻¹ solve to numeric evaluation time.
-        if len(coordinates) >= NUMERIC_MASS_MATRIX_MIN_COORDS:
-            logger.info(
-                f"{len(coordinates)} coordinates >= "
-                f"{NUMERIC_MASS_MATRIX_MIN_COORDS}: deferring mass-matrix "
-                "inversion to numeric evaluation"
+        if not self._closed_form or len(coordinates) >= NUMERIC_MASS_MATRIX_MIN_COORDS:
+            reason = (
+                f"{len(coordinates)} coordinates >= {NUMERIC_MASS_MATRIX_MIN_COORDS}"
+                if self._closed_form
+                else "closed_form=False"
             )
+            logger.info(f"{reason}: deferring mass-matrix inversion to numeric evaluation")
             return {"__mass_matrix__": (M, F)}
 
         # 6. Solve for accelerations (this will handle derivative replacement)

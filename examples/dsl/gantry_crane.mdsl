@@ -1,0 +1,14 @@
+\system{gantry_crane}
+\defvar{x}{Position}{m}
+\defvar{theta}{Angle}{rad}
+\parameter{M}{50.0}{kg}
+\parameter{m}{20.0}{kg}
+\parameter{l}{2.0}{m}
+\parameter{g}{9.81}{m/s^2}
+\lagrangian{
+    \frac{1}{2}*(M + m)*\dot{x}^2
+    + m*l*\dot{x}*\dot{theta}*\cos{theta}
+    + \frac{1}{2}*m*l^2*\dot{theta}^2
+    + m*g*l*\cos{theta}
+}
+\initial{x=0, x_dot=0, theta=0, theta_dot=0}
