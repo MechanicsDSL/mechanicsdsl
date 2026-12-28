@@ -1,5 +1,5 @@
 {% set name = "mechanicsdsl-core" %}
-{% set version = "2.1.2" %}
+{% set version = "2.2.1" %}
 
 package:
   name: {{ name|lower }}

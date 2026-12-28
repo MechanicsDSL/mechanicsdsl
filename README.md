@@ -5,7 +5,7 @@
 [![Python CI](https://github.com/MechanicsDSL/mechanicsdsl/actions/workflows/python-app.yml/badge.svg)](https://github.com/MechanicsDSL/mechanicsdsl/actions/workflows/python-app.yml)
 ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/17771023.svg)](https://doi.org/10.5281/zenodo.17771023)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.17771023.svg)](https://doi.org/10.5281/zenodo.17771023)
 [![Documentation Status](https://readthedocs.org/projects/mechanicsdsl/badge/?version=latest)](https://mechanicsdsl.readthedocs.io/en/latest/?badge=latest)
 
 *Write a Lagrangian. Get a simulation.*
@@ -139,7 +139,7 @@ gen.generate("pendulum.rs")
 
 ## Validation
 
-- **Test suite.** 2,194 tests pass at the 2.1.3 release (11 skipped).
+- **Test suite.** Over 2,200 automated tests, run on Python 3.10 to 3.13.
 - **Adversarial stress suite.** 55 cases across six stress axes (degrees of freedom, closed loops, redundant constraints, near-singular mass matrices, extreme mass ratios, deep symbolic nesting), frozen before measurement. The result was zero silent failures: no case returned a wrong answer while reporting success.
 - **Cross-engine comparison.** The engine was measured against Drake and SymPy and adjudicated by an independent closed-form reference written in NumPy alone, which shares no library with any engine under test. MechanicsDSL agrees with that reference to machine precision (≤ 5.5 × 10⁻¹⁵ relative) on every case both could compute. Independent adjudication covers 31 of the 55 cases.
 - **Scope.** This validation work covers classical mechanics: Lagrangian, Hamiltonian, and constrained formulations.
@@ -163,7 +163,7 @@ The scripts, results, and stated limits are in [`stress_suite/`](https://github.
 
 ## Project status
 
-MechanicsDSL is under active development. **2.1.x is the current line.** Release 2.1.3 fixed correctness defects in earlier releases, several of which returned wrong answers while reporting success: a Hamiltonian pathway that silently froze on coupled momenta (a two-link pendulum reported success and never moved), constrained Lagrangian systems that froze, a Modelica export that emitted a failure placeholder as its equation of motion, and a CLI where 10 of 11 targets raised `AttributeError`. If you are on an earlier version, upgrade. The [CHANGELOG](https://github.com/MechanicsDSL/mechanicsdsl/blob/main/CHANGELOG.md) has the full list.
+MechanicsDSL is under active development. **2.2.x is the current line.** Release 2.2.1 fixed a defect present since at least 2.0.0: a coordinate declared as `Length` was held at 1.0 inside the equations of motion, so the simulation was wrong but reported success. Release 2.1.3 fixed correctness defects in earlier releases, several of which returned wrong answers while reporting success: a Hamiltonian pathway that silently froze on coupled momenta (a two-link pendulum reported success and never moved), constrained Lagrangian systems that froze, a Modelica export that emitted a failure placeholder as its equation of motion, and a CLI where 10 of 11 targets raised `AttributeError`. If you are on an earlier version, upgrade. The [CHANGELOG](https://github.com/MechanicsDSL/mechanicsdsl/blob/main/CHANGELOG.md) has the full list.
 
 Issues, pull requests, and use-case reports are all welcome.
 
@@ -175,7 +175,7 @@ Full documentation, tutorials, and DSL reference at **[mechanicsdsl.readthedocs.
 
 If you use MechanicsDSL in your work, please cite the software:
 
-> Parsons, N. *MechanicsDSL: A Domain-Specific Language and compiler for physical systems* (v2.1.3). Zenodo. [doi:10.5281/zenodo.17771040](https://doi.org/10.5281/zenodo.17771023)
+> Parsons, N. *MechanicsDSL: A Domain-Specific Language and compiler for physical systems* (v2.2.1). Zenodo. [doi:10.5281/zenodo.17771023](https://doi.org/10.5281/zenodo.17771023)
 
 Citation metadata is also in [`CITATION.cff`](https://github.com/MechanicsDSL/mechanicsdsl/blob/main/CITATION.cff).
 

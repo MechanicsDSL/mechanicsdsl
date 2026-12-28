@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-27
+
+### Fixed
+
+- **Wrong results reported as success.** A coordinate declared as
+  `Length`, such as `\defvar{x}{Length}{m}`, was also given a default
+  parameter value of 1.0, and the simulator used that value in place of the moving
+  coordinate. The derived equations were right but the trajectory was wrong. The
+  defect is in every release checked, back to 2.0.0. If you simulated a system with a
+  coordinate declared as `Length`, run it again. Coordinates declared
+  as `Position` or `Angle` were not affected.
+- The REPL banner shows the installed version.
+
+### Changed
+
+- Large systems derive faster: coordinates and their derivatives are now replaced in
+  one pass, without expanding the equations first.
+
+### Removed
+
+- Placeholder folders `assets/` and `contrib/`, the v2.0 test runner, and six
+  documentation pages that newer pages had replaced.
+
+### Documentation
+
+- Study reports moved from `docs/` to `docs/reports/`.
+- The online changelog now follows this file. It had stopped at 1.2.1.
+
 ## [2.2.0] - 2026-12-27
 
 ### Added
