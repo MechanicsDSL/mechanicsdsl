@@ -65,7 +65,7 @@ def monte_carlo_pendulum():
         coordinates=list(compiler.simulator.coordinates.keys()) if hasattr(compiler.simulator.coordinates, 'keys') else compiler.simulator.coordinates,
         parameters=compiler.simulator.parameters,
         initial_conditions=compiler.simulator.initial_conditions,
-        equations=compiler.simulator.equations,
+        equations=compiler.equations,
         use_cublas=True,
         batch_size=10000,  # 10,000 parallel simulations
         compute_capability="70"
@@ -118,7 +118,7 @@ def parameter_sweep_oscillator():
     \parameter{b}{0.5}{Ns/m}
     
     \lagrangian{0.5 * m * \dot{x}^2 - 0.5 * k * x^2}
-    \dissipation{0.5 * b * \dot{x}^2}
+    \rayleigh{0.5 * b * \dot{x}^2}
     
     \initial{x=1.0, x_dot=0.0}
     """
@@ -141,7 +141,7 @@ def parameter_sweep_oscillator():
             coordinates=list(compiler.simulator.coordinates.keys()) if hasattr(compiler.simulator.coordinates, 'keys') else compiler.simulator.coordinates,
             parameters=compiler.simulator.parameters,
             initial_conditions=compiler.simulator.initial_conditions,
-            equations=compiler.simulator.equations,
+            equations=compiler.equations,
             batch_size=batch
         )
         

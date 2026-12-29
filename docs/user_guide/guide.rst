@@ -10,7 +10,7 @@ Variables represent the generalized coordinates of your system (degrees of freed
 
 .. code-block:: latex
 
-    \var{name}{description}{unit}
+    \defvar{name}{description}{unit}
 
 **Example:**
 

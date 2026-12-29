@@ -25,6 +25,8 @@ Example:
     3
 """
 
+from dataclasses import replace
+from difflib import get_close_matches
 from typing import List, Optional
 
 import numpy as np
@@ -147,6 +149,9 @@ class MechanicsParser:
         self.pos = 0
         self.current_system = None
         self.errors: List[str] = []
+        self._boundary_name: Optional[str] = None
+        # Statements that were understood but have no effect on the result.
+        self.warnings: List[str] = []
         self.max_errors = config.max_parser_errors
 
     def peek(self, offset: int = 0) -> Optional[Token]:
@@ -228,31 +233,66 @@ class MechanicsParser:
                     nodes.append(node)
                     logger.debug(f"Parsed node: {type(node).__name__}")
             except ParserError as e:
-                self.errors.append(str(e))
+                # expect() has already recorded the message without its position.
+                if self.errors and str(e).startswith(self.errors[-1]):
+                    self.errors[-1] = str(e)
+                else:
+                    self.errors.append(str(e))
                 error_count += 1
                 logger.error(f"Parser error: {e}")
 
                 # Error recovery: skip to next statement
-                while self.pos < len(self.tokens):
-                    token = self.peek()
-                    if token and token.type in [
-                        "SYSTEM",
-                        "DEFVAR",
-                        "DEFINE",
-                        "LAGRANGIAN",
-                        "HAMILTONIAN",
-                        "CONSTRAINT",
-                        "INITIAL",
-                        "SOLVE",
-                    ]:
-                        break
-                    self.pos += 1
+                self._skip_to_next_statement()
 
         if self.errors:
             logger.warning(f"Parser encountered {len(self.errors)} errors")
 
         logger.info(f"Successfully parsed {len(nodes)} AST nodes")
         return nodes
+
+    # Tokens that begin a statement.
+    _STATEMENT_TOKENS = frozenset(
+        {
+            "SYSTEM",
+            "DEFVAR",
+            "PARAMETER",
+            "DEFINE",
+            "LAGRANGIAN",
+            "HAMILTONIAN",
+            "TRANSFORM",
+            "CONSTRAINT",
+            "NONHOLONOMIC",
+            "FORCE",
+            "DAMPING",
+            "RAYLEIGH",
+            "INITIAL",
+            "SOLVE",
+            "ANIMATE",
+            "EXPORT",
+            "IMPORT",
+            "FLUID",
+            "BOUNDARY",
+        }
+    )
+
+    # Commands that never affect the physics, so ignoring one is safe.
+    _IGNORED_COMMANDS = frozenset({"\\target", "\\plot"})
+
+    @staticmethod
+    def _command_hint(command: str) -> str:
+        """Suggest the command that was probably meant."""
+        if command == "\\dissipation":
+            return " (use \\rayleigh for a dissipation function, such as 0.5*b*\\dot{x}^2)"
+        names = [f"\\{t.lower()}" for t in sorted(MechanicsParser._STATEMENT_TOKENS)]
+        close = get_close_matches(command, names, n=1, cutoff=0.7)
+        return f" (did you mean {close[0]}?)" if close else ""
+
+    def _skip_to_next_statement(self) -> None:
+        """Advance to the next token that begins a statement."""
+        while self.pos < len(self.tokens):
+            if self.tokens[self.pos].type in self._STATEMENT_TOKENS:
+                return
+            self.pos += 1
 
     def parse_statement(self) -> Optional[ASTNode]:
         """Parse a top-level statement."""
@@ -280,15 +320,28 @@ class MechanicsParser:
             "IMPORT": self.parse_import,
             "FLUID": self.parse_fluid,
             "BOUNDARY": self.parse_boundary,
+            "REGION": self.parse_further_region,
         }
 
+        if token.type != "REGION":
+            self._boundary_name = None
         handler = handlers.get(token.type)
         if handler:
             return handler()
         else:
-            logger.debug(f"Skipping unknown token: {token}")
-            self.pos += 1
-            return None
+            if token.value in self._IGNORED_COMMANDS:
+                self.warnings.append(
+                    f"Ignored {token.value} at line {token.line}: "
+                    "it has no effect in a system definition"
+                )
+                self.pos += 1
+                self._skip_to_next_statement()
+                return None
+            if token.value.startswith("\\"):
+                raise ParserError(
+                    f"Unknown command {token.value}{self._command_hint(token.value)}", token
+                )
+            raise ParserError(f"Unexpected {token.value!r} outside a command", token)
 
     # ========================================================================
     # STATEMENT PARSERS
@@ -346,6 +399,8 @@ class MechanicsParser:
         # Parse fluid properties
         while self.peek() and self.peek().type in ["REGION", "PARTICLE_MASS", "EOS"]:
             if self.peek().type == "REGION":
+                if region is not None:
+                    raise ParserError("A fluid can have only one \\region", self.peek())
                 region = self.parse_region()
             elif self.match("PARTICLE_MASS"):
                 self.expect("LBRACE")
@@ -368,7 +423,14 @@ class MechanicsParser:
         name = self.expect("IDENT").value
         self.expect("RBRACE")
         region = self.parse_region()
+        self._boundary_name = name
         return BoundaryDef(name, region)
+
+    def parse_further_region(self) -> BoundaryDef:
+        """Parse a second or later \\region of the boundary just defined."""
+        if self._boundary_name is None:
+            raise ParserError("\\region must follow a \\fluid or \\boundary", self.peek())
+        return BoundaryDef(self._boundary_name, self.parse_region())
 
     def parse_system(self) -> SystemDef:
         """Parse \\system{name}."""
@@ -398,8 +460,7 @@ class MechanicsParser:
         self.expect("RBRACE")
 
         self.expect("LBRACE")
-        unit_expr = self.parse_expression()
-        unit = self.expression_to_string(unit_expr)
+        unit = self._parse_unit()
         self.expect("RBRACE")
 
         is_vector = vartype in [
@@ -414,6 +475,19 @@ class MechanicsParser:
 
         return VarDef(name, vartype, unit, is_vector)
 
+    def _parse_unit(self) -> str:
+        """Parse a unit up to its closing brace. Empty means dimensionless."""
+        token = self.peek()
+        if token and token.type == "RBRACE":
+            return "1"
+        # A dot between units is a product, as in N.s/m.
+        pos = self.pos
+        while pos < len(self.tokens) and self.tokens[pos].type != "RBRACE":
+            if self.tokens[pos].type == "DOT":
+                self.tokens[pos] = replace(self.tokens[pos], type="MULTIPLY", value="*")
+            pos += 1
+        return self.expression_to_string(self.parse_expression())
+
     def parse_parameter(self) -> ParameterDef:
         """Parse \\parameter{name}{value}{unit}."""
         self.expect("PARAMETER")
@@ -424,8 +498,7 @@ class MechanicsParser:
         value = self._signed_number()
         self.expect("RBRACE")
         self.expect("LBRACE")
-        unit_expr = self.parse_expression()
-        unit = self.expression_to_string(unit_expr)
+        unit = self._parse_unit()
         self.expect("RBRACE")
         return ParameterDef(name, value, unit)
 
@@ -567,6 +640,15 @@ class MechanicsParser:
             sign = 1.0
         return sign * float(self.expect("NUMBER").value)
 
+    def _expect_initial_equals(self, var: str) -> None:
+        """Consume the '=' after a name in \\initial."""
+        token = self.peek()
+        if token and token.type == "COLON":
+            raise ParserError(
+                f"Write starting values with '=', not ':', as in {var}=0.5", token
+            )
+        self.expect("EQUALS")
+
     def parse_initial(self) -> InitialCondition:
         """Parse \\initial{var1=val1, var2=val2, ...}."""
         self.expect("INITIAL")
@@ -574,13 +656,13 @@ class MechanicsParser:
 
         conditions = {}
         var = self.expect("IDENT").value
-        self.expect("EQUALS")
+        self._expect_initial_equals(var)
         val = self._signed_number()
         conditions[var] = val
 
         while self.match("COMMA"):
             var = self.expect("IDENT").value
-            self.expect("EQUALS")
+            self._expect_initial_equals(var)
             val = self._signed_number()
             conditions[var] = val
 
@@ -615,7 +697,13 @@ class MechanicsParser:
         """Parse \\import{filename}."""
         self.expect("IMPORT")
         self.expect("LBRACE")
-        filename = self.expect("IDENT").value
+        # A path is several tokens (name, dot, slash), so join them up.
+        filename = ""
+        while self.peek() and self.peek().type != "RBRACE":
+            filename += self.peek().value
+            self.pos += 1
+        if not filename:
+            raise ParserError("\\import needs a file name", self.peek())
         self.expect("RBRACE")
         return ImportDef(filename)
 

@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.2] - 2026-12-28
+
+### Fixed
+
+- **Statements that could not be read were skipped, and the rest was reported as a
+  success.** The simulation was then of a different system: without its damping, without
+  a constant, or started from zero. `compile_dsl()` now fails and says what is wrong and
+  on which line. This covers:
+  - a statement with a syntax error, such as `\initial{theta: 0.5}` with a colon in place
+    of `=`
+  - an unknown or misspelt command, such as `\forse`; the message suggests the nearest one
+  - a starting value for a name the system does not have
+  - a symbol in the equations with no value, which used to freeze that coordinate
+  - an `\import` that cannot be found or read
+  - an unknown shape in `\region`
+- `simulate()` after a failed `compile_dsl()` returned success with empty arrays. It now
+  fails and gives the reason.
+- Units written with a dot, such as `N.s/m`, and empty units made the compiler drop the
+  whole `\parameter` or `\defvar`.
+- Only the first `\region` after a `\boundary` was read, so a tank had one wall.
+- `\import{file.mdsl}` could not be read because of the dot in the name.
+- C++ could not be generated for a fluid.
+- Example scripts, notebooks and a benchmark that did not run, or that used a
+  `\dissipation` command that has never existed. The command is `\rayleigh`.
+
+### Changed
+
+- A specification that compiled before may now be refused. If so, the earlier version was
+  ignoring part of it, and its results should be checked. `\target` and `\plot` have no
+  effect on the physics, so they are still ignored, with a warning.
+
+
 ## [2.2.1] - 2026-12-27
 
 ### Fixed

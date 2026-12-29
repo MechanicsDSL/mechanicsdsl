@@ -38,9 +38,9 @@ dsl_code = r"""
 \parameter{h}{0.02}{m}
 \parameter{g}{9.81}{m/s^2}
 
-% Falling droplet (circular region)
+% Falling droplet (a small square block of fluid)
 \fluid{droplet}
-\region{circle}{center=(0.5, 0.8), radius=0.1}
+\region{rectangle}{x=0.4 .. 0.6, y=0.7 .. 0.9}
 \particle_mass{0.01}
 \equation_of_state{tait}
 

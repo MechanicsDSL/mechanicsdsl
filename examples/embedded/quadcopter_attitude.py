@@ -183,7 +183,7 @@ def generate_embedded_code():
     \parameter{Iyy}{0.01}{kg*m^2}
     \parameter{Izz}{0.02}{kg*m^2}
     
-    # Simplified Euler angle dynamics (small angle)
+    % Simplified Euler angle dynamics (small angle)
     \lagrangian{
         0.5 * Ixx * \dot{phi}^2 
         + 0.5 * Iyy * \dot{theta}^2 
@@ -203,7 +203,7 @@ def generate_embedded_code():
         coordinates=list(compiler.simulator.coordinates.keys()) if hasattr(compiler.simulator.coordinates, 'keys') else compiler.simulator.coordinates,
         parameters=compiler.simulator.parameters,
         initial_conditions=compiler.simulator.initial_conditions,
-        equations=compiler.simulator.equations,
+        equations=compiler.equations,
         target="cortex_m",
         embedded=True
     )

@@ -4,7 +4,7 @@ Numerical simulation engine for MechanicsDSL
 
 import asyncio
 import concurrent.futures
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 import sympy as sp
@@ -60,6 +60,15 @@ class NumericalSimulator:
         # callers can surface lambdify/eval failures instead of accepting the
         # silent zero fallback.
         self.last_compile_warnings: List[str] = []
+        # Names left in the equations of motion that are neither state
+        # variables nor parameters. They have no value to evaluate with.
+        self.undefined_symbols: Set[str] = set()
+
+    def _note_undefined(self, expr, state_vars: List[str]) -> None:
+        """Record any symbol in expr that will have no value at run time."""
+        known = {self.symbolic.get_symbol(v) for v in state_vars}
+        known.add(self.symbolic.time_symbol)
+        self.undefined_symbols.update(str(s) for s in expr.free_symbols - known)
 
     def set_parameters(self, params: Dict[str, float]):
         """Set physical parameters"""
@@ -82,6 +91,7 @@ class NumericalSimulator:
 
         logger.info(f"Compiling equations for {len(coordinates)} coordinates")
         self.last_compile_warnings = []
+        self.undefined_symbols = set()
 
         state_vars = []
         for q in coordinates:
@@ -100,6 +110,7 @@ class NumericalSimulator:
 
                 eq = self._replace_derivatives(eq, coordinates)
 
+                self._note_undefined(eq, state_vars)
                 free_symbols = eq.free_symbols
                 ordered_symbols = []
                 symbol_indices = []
@@ -230,6 +241,7 @@ class NumericalSimulator:
         """
         logger.info(f"Compiling mass-matrix system for {len(coordinates)} coordinates")
         self.last_compile_warnings = []
+        self.undefined_symbols = set()
 
         state_vars = []
         for q in coordinates:
@@ -242,6 +254,8 @@ class NumericalSimulator:
         syms = [self.symbolic.time_symbol] + [
             self.symbolic.get_symbol(v) for v in state_vars
         ]
+        self._note_undefined(M_sub, state_vars)
+        self._note_undefined(F_sub, state_vars)
         self._mm_n = len(coordinates)
         self._mm_M = sp.lambdify(syms, M_sub, modules=["numpy", "math"])
         self._mm_F = sp.lambdify(syms, F_sub, modules=["numpy", "math"])
@@ -297,10 +311,13 @@ class NumericalSimulator:
         param_subs = {self.symbolic.get_symbol(k): v for k, v in self.parameters.items()}
 
         self.hamiltonian_equations = {"q_dots": [], "p_dots": []}
+        self.undefined_symbols = set()
 
         for i, q in enumerate(coordinates):
             q_dot_eq = q_dots[i].subs(param_subs)
             p_dot_eq = p_dots[i].subs(param_subs)
+            self._note_undefined(q_dot_eq, state_vars)
+            self._note_undefined(p_dot_eq, state_vars)
 
             # Compile q_dot
             free_syms = q_dot_eq.free_symbols

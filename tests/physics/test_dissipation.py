@@ -177,7 +177,7 @@ class TestEnergyDissipation:
     """Test that energy actually decreases in damped systems."""
 
     def test_damped_oscillator_energy_loss(self):
-        """Verify energy decreases monotonically in damped oscillator."""
+        """A damped oscillator follows its closed-form solution."""
 
         dsl_code = r"""
         \system{damped_oscillator}
@@ -191,7 +191,7 @@ class TestEnergyDissipation:
         \parameter{b}{0.5}{N*s/m}
 
         \lagrangian{\frac{1}{2} * m * \dot{x}^2 - \frac{1}{2} * k * x^2}
-        \dissipation{b * \dot{x}}
+        \rayleigh{\frac{1}{2} * b * \dot{x}^2}
 
         \initial{x=1.0, x_dot=0.0}
         """
@@ -206,12 +206,15 @@ class TestEnergyDissipation:
         solution = compiler.simulate(t_span=(0, 5), num_points=200)
         assert solution["success"]
 
-        # Damped system should show decaying amplitude
+        # Compare with the closed form. Checking only that the last position is
+        # below the first passes for an undamped oscillator too.
         import numpy as np
 
-        y = np.array(solution["y"])
-        # Position amplitude at end should be less than at start
-        assert abs(y[0, -1]) < abs(y[0, 0]), "Damped oscillator should decay"
+        t = np.array(solution["t"])
+        gamma = 0.5 / 2
+        w = np.sqrt(10.0 - gamma**2)
+        exact = np.exp(-gamma * t) * (np.cos(w * t) + gamma / w * np.sin(w * t))
+        np.testing.assert_allclose(solution["y"][0], exact, atol=1e-3)
 
 
 if __name__ == "__main__":

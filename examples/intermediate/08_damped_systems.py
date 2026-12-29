@@ -37,11 +37,11 @@ compiler1 = PhysicsCompiler()
 dsl_underdamped = """
 \\system{underdamped_oscillator}
 
-\\var{x}{Position}{m}
+\\defvar{x}{Position}{m}
 
 \\parameter{m}{1.0}{kg}
 \\parameter{k}{10.0}{N/m}
-\\parameter{b}{1.0}{N·s/m}
+\\parameter{b}{1.0}{N*s/m}
 
 \\lagrangian{\\frac{1}{2} * m * \\dot{x}^2 - \\frac{1}{2} * k * x^2}
 
@@ -71,13 +71,13 @@ m, k = 1.0, 10.0
 b_critical = 2 * np.sqrt(m * k)
 
 dsl_critical = f"""
-\\system{critically_damped_oscillator}
+\\system{{critically_damped_oscillator}}
 
-\\var{{x}}{{Position}}{{m}}
+\\defvar{{x}}{{Position}}{{m}}
 
 \\parameter{{m}}{{1.0}}{{kg}}
 \\parameter{{k}}{{10.0}}{{N/m}}
-\\parameter{{b}}{{b_critical:.3f}}{{N·s/m}}
+\\parameter{{b}}{{{b_critical:.3f}}}{{N*s/m}}
 
 \\lagrangian{{\\frac{{1}}{{2}} * m * \\dot{{x}}^2 - \\frac{{1}}{{2}} * k * x^2}}
 
@@ -108,13 +108,13 @@ compiler3 = PhysicsCompiler()
 b_over = 3 * np.sqrt(m * k)
 
 dsl_overdamped = f"""
-\\system{overdamped_oscillator}
+\\system{{overdamped_oscillator}}
 
-\\var{{x}}{{Position}}{{m}}
+\\defvar{{x}}{{Position}}{{m}}
 
 \\parameter{{m}}{{1.0}}{{kg}}
 \\parameter{{k}}{{10.0}}{{N/m}}
-\\parameter{{b}}{{b_over:.3f}}{{N·s/m}}
+\\parameter{{b}}{{{b_over:.3f}}}{{N*s/m}}
 
 \\lagrangian{{\\frac{{1}}{{2}} * m * \\dot{{x}}^2 - \\frac{{1}}{{2}} * k * x^2}}
 

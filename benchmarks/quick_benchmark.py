@@ -31,7 +31,7 @@ def benchmark_compilation() -> Tuple[float, str]:
     
     dsl_code = r"""
     \system{benchmark_pendulum}
-    \defvar{theta}{rad}
+    \defvar{theta}{Angle}{rad}
     \parameter{m}{1.0}{kg}
     \parameter{l}{1.0}{m}
     \parameter{g}{9.81}{m/s^2}
@@ -53,7 +53,7 @@ def benchmark_simulation(num_points: int = 10000) -> Tuple[float, str]:
     
     dsl_code = r"""
     \system{benchmark_sim}
-    \defvar{theta}{rad}
+    \defvar{theta}{Angle}{rad}
     \parameter{m}{1.0}{kg}
     \parameter{l}{1.0}{m}
     \parameter{g}{9.81}{m/s^2}
@@ -78,8 +78,8 @@ def benchmark_double_pendulum(num_points: int = 5000) -> Tuple[float, str]:
     
     dsl_code = r"""
     \system{benchmark_double}
-    \defvar{theta1}{rad}
-    \defvar{theta2}{rad}
+    \defvar{theta1}{Angle}{rad}
+    \defvar{theta2}{Angle}{rad}
     \parameter{m1}{1.0}{kg}
     \parameter{m2}{1.0}{kg}
     \parameter{l1}{1.0}{m}
@@ -113,7 +113,7 @@ def benchmark_code_generation() -> Tuple[float, str]:
     
     dsl_code = r"""
     \system{codegen_bench}
-    \defvar{x}{m}
+    \defvar{x}{Position}{m}
     \parameter{m}{1.0}{kg}
     \parameter{k}{10.0}{N/m}
     \lagrangian{\frac{1}{2}*m*\dot{x}^2 - \frac{1}{2}*k*x^2}
@@ -142,9 +142,9 @@ def benchmark_symbolic() -> Tuple[float, str]:
     # Triple pendulum - complex symbolic derivation
     dsl_code = r"""
     \system{triple_pendulum}
-    \defvar{theta1}{rad}
-    \defvar{theta2}{rad}
-    \defvar{theta3}{rad}
+    \defvar{theta1}{Angle}{rad}
+    \defvar{theta2}{Angle}{rad}
+    \defvar{theta3}{Angle}{rad}
     \parameter{m1}{1}{kg}
     \parameter{m2}{1}{kg}
     \parameter{m3}{1}{kg}

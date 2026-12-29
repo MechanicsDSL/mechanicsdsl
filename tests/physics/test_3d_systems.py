@@ -64,7 +64,7 @@ class TestGyroscope:
             + \frac{1}{2} * I3 * (\dot{psi} + \cos{theta} * \dot{phi})^2
         }
 
-        \initial{theta=0.1, theta_dot=0.0, phi=0.0, phi_dot=0.0, psi=0.0, psi_dot=omega}
+        \initial{theta=0.1, theta_dot=0.0, phi=0.0, phi_dot=0.0, psi=0.0, psi_dot=10.0}
         """
 
         compiler = get_compiler()

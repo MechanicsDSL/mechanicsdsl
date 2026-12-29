@@ -504,7 +504,8 @@ class CodeGenerator(ABC):
         # Required fields
         if not self.system_name:
             errors.append("system_name is required")
-        if not self.coordinates:
+        # A fluid is particles, with no generalised coordinates.
+        if not self.coordinates and not getattr(self, "fluid_particles", None):
             errors.append("at least one coordinate is required")
 
         # Check equations exist for all coordinates

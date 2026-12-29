@@ -38,9 +38,9 @@ solution = compiler.simulate(t_span=(0, 10), num_points=1000)
 compiler.animate(solution)          # or plot_energy, plot_phase_space
 ```
 
-> **On a version before 2.2.1? Please upgrade.** A coordinate declared as `Length` was held
-> at 1.0 inside the equations of motion, so the simulation was wrong but reported success.
-> See [Project status](#project-status).
+> **On a version before 2.2.2? Please upgrade.** Earlier versions skipped any statement they
+> could not read and simulated what was left, reporting success. See
+> [Project status](#project-status).
 
 If you would rather not write Python,
 [MechanicsDSL Studio](https://github.com/MechanicsDSL/mechanicsdsl-desktop) is a desktop
@@ -123,10 +123,10 @@ Modelica tool to compile.
 - **Independent reference.** Compared with Drake and SymPy, and judged by a closed-form
   reference written in NumPy alone. On every case both could compute, MechanicsDSL agrees
   with it to 5.5 × 10⁻¹⁵ relative or better. The reference covers 31 of the 55 cases.
-- **What that did not catch.** The `Length` defect fixed in 2.2.1 got past both
-  suites; no stress case declared a coordinate that way. Treat the results above as
-  evidence about those 55 cases, not a guarantee about yours, and check a known result
-  before relying on a new model.
+- **What that did not catch.** Two defects that gave wrong answers, fixed in 2.2.1 and
+  2.2.2, got past both suites: every stress case was correctly written, and none declared a
+  coordinate as `Length`. Treat the results above as evidence about those 55 cases, not a
+  guarantee about yours, and check a known result before relying on a new model.
 - **Scope.** All of this covers classical mechanics only.
 
 Scripts, results and limits are in
@@ -169,10 +169,12 @@ variable-mass systems and continuous media.
 
 ## Project status
 
-Under active development; **2.2.x is the current line**. Two releases fixed defects that
+Under active development; **2.2.x is the current line**. Three releases fixed defects that
 gave wrong answers while reporting success, so anyone on an earlier version should
 upgrade:
 
+- **2.2.2** (December 2026): a statement with a mistake in it was skipped. A misspelt
+  `\force`, or `\initial{theta: 0.5}` with a colon, gave a simulation without it.
 - **2.2.1** (December 2026): a coordinate declared as `Length` was held at 1.0 in the
   equations of motion. Present since at least 2.0.0.
 - **2.1.3**: Hamiltonian systems with coupled momenta, and some constrained Lagrangian
@@ -188,7 +190,7 @@ Tutorials and the full language reference: **[mechanicsdsl.readthedocs.io](https
 
 ## Citing
 
-> Parsons, N. *MechanicsDSL: A Domain-Specific Language and compiler for physical systems* (v2.2.1). Zenodo. [doi:10.5281/zenodo.17771023](https://doi.org/10.5281/zenodo.17771023)
+> Parsons, N. *MechanicsDSL: A Domain-Specific Language and compiler for physical systems* (v2.2.2). Zenodo. [doi:10.5281/zenodo.17771023](https://doi.org/10.5281/zenodo.17771023)
 
 Metadata is in [`CITATION.cff`](https://github.com/MechanicsDSL/mechanicsdsl/blob/main/CITATION.cff).
 

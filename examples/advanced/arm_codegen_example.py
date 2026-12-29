@@ -40,12 +40,12 @@ def example_gyroscope():
     \defvar{theta}{Angle}{rad}
     \defvar{psi}{Angle}{rad}
     
-    \parameter{I1}{0.01}{kg*m^2}   # Moment of inertia around x
-    \parameter{I2}{0.01}{kg*m^2}   # Moment of inertia around y
-    \parameter{I3}{0.005}{kg*m^2}  # Moment of inertia around z (spin axis)
-    \parameter{omega_s}{100}{rad/s}  # Spin angular velocity
+    \parameter{I1}{0.01}{kg*m^2}   % Moment of inertia around x
+    \parameter{I2}{0.01}{kg*m^2}   % Moment of inertia around y
+    \parameter{I3}{0.005}{kg*m^2}  % Moment of inertia around z (spin axis)
+    \parameter{omega_s}{100}{rad/s}  % Spin angular velocity
     
-    # Euler's equations for rigid body rotation
+    % Euler's equations for rigid body rotation
     \lagrangian{
         0.5 * I1 * \dot{phi}^2 
         + 0.5 * I2 * \dot{theta}^2 
@@ -74,7 +74,7 @@ def example_gyroscope():
         coordinates=list(compiler.simulator.coordinates.keys()) if hasattr(compiler.simulator.coordinates, 'keys') else compiler.simulator.coordinates,
         parameters=compiler.simulator.parameters,
         initial_conditions=compiler.simulator.initial_conditions,
-        equations=compiler.simulator.equations,
+        equations=compiler.equations,
         target="raspberry_pi",
         use_neon=True,
         embedded=False
@@ -94,7 +94,7 @@ def example_gyroscope():
         coordinates=list(compiler.simulator.coordinates.keys()) if hasattr(compiler.simulator.coordinates, 'keys') else compiler.simulator.coordinates,
         parameters=compiler.simulator.parameters,
         initial_conditions=compiler.simulator.initial_conditions,
-        equations=compiler.simulator.equations,
+        equations=compiler.equations,
         target="cortex_m",
         use_neon=False,
         embedded=True
@@ -142,10 +142,10 @@ def example_pendulum_with_benchmarks():
     \parameter{m}{1.0}{kg}
     \parameter{l}{1.0}{m}
     \parameter{g}{9.81}{m/s^2}
-    \parameter{b}{0.1}{1/s}  # Damping
+    \parameter{b}{0.1}{1/s}  % Damping
     
     \lagrangian{0.5 * m * l^2 * \dot{theta}^2 - m * g * l * (1 - \cos{theta})}
-    \dissipation{0.5 * b * l^2 * \dot{theta}^2}
+    \rayleigh{0.5 * b * l^2 * \dot{theta}^2}
     
     \initial{theta=2.5, theta_dot=0.0}
     """
@@ -176,7 +176,7 @@ def example_pendulum_with_benchmarks():
                 coordinates=list(compiler.simulator.coordinates.keys()) if hasattr(compiler.simulator.coordinates, 'keys') else compiler.simulator.coordinates,
                 parameters=compiler.simulator.parameters,
                 initial_conditions=compiler.simulator.initial_conditions,
-                equations=compiler.simulator.equations,
+                equations=compiler.equations,
                 target=target,
                 embedded=(target == "cortex_m")
             )

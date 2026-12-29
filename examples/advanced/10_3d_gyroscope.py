@@ -38,8 +38,8 @@ dsl_code = """
 \\defvar{phi}{Precession angle}{rad}
 \\defvar{psi}{Spin angle}{rad}
 
-\\parameter{I1}{1.0}{kg·m^2}
-\\parameter{I3}{0.5}{kg·m^2}
+\\parameter{I1}{1.0}{kg*m^2}
+\\parameter{I3}{0.5}{kg*m^2}
 \\parameter{m}{1.0}{kg}
 \\parameter{g}{9.81}{m/s^2}
 \\parameter{L}{0.5}{m}

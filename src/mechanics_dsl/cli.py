@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Tuple
 
 # Version info
-__version__ = "2.2.1"
+__version__ = "2.2.2"
 
 
 def parse_t_span(t_span_str: str) -> Tuple[float, float]:

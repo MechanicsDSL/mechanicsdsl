@@ -72,7 +72,7 @@ periods = []
 
 for mass in masses:
     compiler = PhysicsCompiler()
-    code = dsl_code_si.replace("m}{2.5}", f"m}}{mass}}")
+    code = dsl_code_si.replace("m}{2.5}", f"m}}{{{mass}}}")
     compiler.compile_dsl(code)
     sol = compiler.simulate(t_span=(0, 10), num_points=500)
     
@@ -135,7 +135,7 @@ theoretical_T = 2 * np.pi * np.sqrt(lengths / g)
 measured_T = []
 for L in lengths:
     compiler = PhysicsCompiler()
-    code = dsl_code_si.replace("L}{1.5}", f"L}}{L}}}")
+    code = dsl_code_si.replace("L}{1.5}", f"L}}{{{L}}}")
     compiler.compile_dsl(code)
     sol = compiler.simulate(t_span=(0, 15), num_points=500)
     

@@ -36,8 +36,8 @@ compiler1 = PhysicsCompiler()
 dsl_projectile = """
 \\system{projectile}
 
-\\var{x}{Horizontal position}{m}
-\\var{y}{Vertical position}{m}
+\\defvar{x}{Horizontal position}{m}
+\\defvar{y}{Vertical position}{m}
 
 \\parameter{m}{1.0}{kg}
 \\parameter{g}{9.81}{m/s^2}
@@ -91,19 +91,19 @@ compiler2 = PhysicsCompiler()
 dsl_orbit = """
 \\system{circular_orbit}
 
-\\var{r}{Radial distance}{m}
-\\var{phi}{Azimuthal angle}{rad}
+\\defvar{r}{Radial distance}{m}
+\\defvar{phi}{Azimuthal angle}{rad}
 
 \\parameter{m}{1.0}{kg}
 \\parameter{M}{1000.0}{kg}
-\\parameter{G}{6.674e-11}{m^3/(kg·s^2)}
+\\parameter{G}{6.674e-11}{m^3/(kg*s^2)}
 
 \\lagrangian{
     \\frac{1}{2} * m * (\\dot{r}^2 + r^2 * \\dot{phi}^2) +
     G * m * M / r
 }
 
-\\initial{r=1.0, phi=0.0, r_dot=0.0, phi_dot=1.0}
+\\initial{r=1.0, phi=0.0, r_dot=0.0, phi_dot=2.583408e-4}
 """
 
 result2 = compiler2.compile_dsl(dsl_orbit)

@@ -231,7 +231,9 @@ class ParticleGenerator:
                 x_points = np.arange(x_range[0], x_range[1], spacing / 2.0)
                 return [(x, y_range[0]) for x in x_points]
 
-        return []
+        raise ValueError(
+            f"Unknown region shape '{region.shape}': use 'rectangle' or 'line'"
+        )
 
 
 class PhysicsCompiler:
@@ -272,6 +274,8 @@ class PhysicsCompiler:
         self.forces: List[Tuple[Optional[str], Expression]] = []
         self.damping_forces: List[Expression] = []
         self.rayleigh_dissipation: Optional[Expression] = None
+        # Why the last compile_dsl() failed, or None.
+        self._compile_error: Optional[str] = None
         self._matrix_form: Optional[Tuple[sp.Matrix, sp.Matrix, List[str]]] = None
         self._closed_form = True
         self.initial_conditions: Dict[str, float] = {}
@@ -409,6 +413,9 @@ class PhysicsCompiler:
             >>> result = compiler.compile_dsl(r"\\system{test}\\lagrangian{x^2}")
             >>> assert result['success']
         """
+        # Cleared only when the compilation succeeds; simulate() checks it.
+        self._compile_error = "the last compile_dsl() call did not succeed"
+
         # Comprehensive input validation
         if dsl_source is None:
             logger.error("compile_dsl: dsl_source is None")
@@ -494,10 +501,8 @@ class PhysicsCompiler:
                 parser = MechanicsParser(tokens)
                 self.ast = parser.parse()
 
-                if parser.errors:
-                    logger.warning(f"Parser found {len(parser.errors)} errors")
-                    if len(parser.errors) >= config.max_parser_errors:
-                        raise ValueError(f"Too many parser errors ({len(parser.errors)})")
+                self._check_parsed(parser)
+                parser_warnings = list(parser.warnings)
             except Exception as e:
                 logger.error(f"Parsing failed: {e}", exc_info=True)
                 raise ValueError(f"Parsing failed: {e}") from e
@@ -506,6 +511,7 @@ class PhysicsCompiler:
             try:
                 self.analyze_semantics()
                 self.process_fluids()
+                self._check_initial_names()
             except Exception as e:
                 logger.error(f"Semantic analysis failed: {e}", exc_info=True)
                 raise ValueError(f"Semantic analysis failed: {e}") from e
@@ -593,6 +599,13 @@ class PhysicsCompiler:
             # Setup simulation with error handling
             try:
                 self.setup_simulation(equations)
+                undefined = sorted(getattr(self.simulator, "undefined_symbols", ()))
+                if undefined:
+                    raise ValueError(
+                        "the equations of motion use "
+                        f"{', '.join(undefined)}, which has no value. Give each constant "
+                        "a \\parameter{name}{value}{unit}."
+                    )
             except Exception as e:
                 logger.error(f"Simulation setup failed: {e}", exc_info=True)
                 raise ValueError(f"Simulation setup failed: {e}") from e
@@ -607,7 +620,7 @@ class PhysicsCompiler:
             # Collect diagnostics from the symbolic engine and the simulator so
             # callers can see when solve_for_accelerations or lambdify silently
             # fell back to zero, rather than treating "success" as "correct".
-            warnings_list: List[str] = []
+            warnings_list: List[str] = list(parser_warnings)
             warnings_list.extend(getattr(self.symbolic, "last_solve_warnings", []) or [])
             warnings_list.extend(getattr(self.simulator, "last_compile_warnings", []) or [])
             warnings_list.extend(self.conditioning_warnings)
@@ -639,6 +652,7 @@ class PhysicsCompiler:
                     "success: " + " | ".join(fatal)
                 )
                 logger.error(error_msg)
+                self._compile_error = error_msg
                 return {
                     "success": False,
                     "error": error_msg,
@@ -674,17 +688,48 @@ class PhysicsCompiler:
                 if comp_stats:
                     result["performance"] = comp_stats
 
+            self._compile_error = None
             return result
 
         except Exception as e:
             error_trace = traceback.format_exc()
             logger.error(f"Compilation failed: {e}\n{error_trace}")
+            self._compile_error = str(e)
             return {
                 "success": False,
                 "error": str(e),
                 "traceback": error_trace,
                 "compilation_time": time.time() - start_time,
             }
+
+    @staticmethod
+    def _check_parsed(parser: MechanicsParser, source: str = "") -> None:
+        """
+        Refuse a specification with any statement the parser could not read.
+
+        The parser recovers by skipping the statement. Compiling what is left
+        would describe a different system (one without its damping, say, or
+        started from zero) and report success.
+        """
+        if parser.errors:
+            count = len(parser.errors)
+            where = f" in {source}" if source else ""
+            raise ValueError(
+                f"{count} statement{'' if count == 1 else 's'}{where} could not be read: "
+                + "; ".join(parser.errors)
+            )
+
+    def _check_initial_names(self) -> None:
+        """Refuse a starting value for a name the system does not have."""
+        known = set(self.variables) | set(self.parameters_def)
+        for name in list(known):
+            known.update((f"{name}_dot", f"p_{name}"))
+        unknown = sorted(set(self.initial_conditions) - known)
+        if unknown:
+            raise ValueError(
+                f"\\initial sets {', '.join(unknown)}, which is not a declared "
+                "coordinate, velocity or momentum"
+            )
 
     def analyze_semantics(self):
         """Extract system information from AST"""
@@ -778,9 +823,7 @@ class PhysicsCompiler:
                 if os.path.exists(filename):
                     filepath = os.path.abspath(filename)
                 else:
-                    # Log warning and skip
-                    logger.warning(f"Import file not found: {filename}")
-                    return
+                    raise ValueError(f"Import file not found: {filename}")
             else:
                 filepath = filename
 
@@ -789,8 +832,7 @@ class PhysicsCompiler:
 
             # Check extension
             if not filepath.endswith((".mdsl", ".txt")):
-                logger.warning(f"Import file has unsupported extension: {filename}")
-                return
+                raise ValueError(f"Import file must end in .mdsl or .txt: {filename}")
 
             # Cycle detection
             abs_path = os.path.abspath(filepath)
@@ -809,6 +851,7 @@ class PhysicsCompiler:
             tokens = tokenize(imported_source)
             parser = MechanicsParser(tokens)
             imported_ast = parser.parse()
+            self._check_parsed(parser, source=filename)
 
             # Insert imported AST nodes for semantic analysis
             # (but don't process ImportDefs from imported files to avoid deep recursion)
@@ -822,12 +865,9 @@ class PhysicsCompiler:
 
             logger.debug(f"Imported {len(imported_ast)} nodes from {filename}")
 
-        except FileNotFoundError:
-            logger.warning(f"Import file not found: {filename}")
-        except (ValueError, PermissionError) as e:
-            logger.warning(f"Import file validation failed: {filename} - {e}")
-        except Exception as e:
-            logger.error(f"Failed to process import {filename}: {e}")
+        except (OSError, ValueError) as e:
+            # Carrying on without the file would compile a different system.
+            raise ValueError(f"Could not import {filename}: {e}") from e
 
     def _process_imported_node(self, node: ASTNode) -> None:
         """Process a single AST node from an imported file."""
@@ -1265,6 +1305,10 @@ class PhysicsCompiler:
         self, t_span: Tuple[float, float] = (0, 10), num_points: int = 1000, **kwargs
     ) -> dict:
         """Run numerical simulation"""
+        if self._compile_error is not None:
+            error = f"Nothing to simulate: {self._compile_error}"
+            logger.error(error)
+            return {"success": False, "error": error}
         return self.simulator.simulate(t_span, num_points, **kwargs)
 
     def animate(self, solution: dict, show: bool = True):

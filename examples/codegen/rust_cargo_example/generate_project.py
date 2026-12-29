@@ -41,11 +41,11 @@ def main():
     \parameter{k}{10.0}{N/m}
     \parameter{b}{0.5}{Ns/m}
     
-    # Damped harmonic oscillator Lagrangian
+    % Damped harmonic oscillator Lagrangian
     \lagrangian{0.5 * m * \dot{x}^2 - 0.5 * k * x^2}
     
-    # Rayleigh dissipation function for damping
-    \dissipation{0.5 * b * \dot{x}^2}
+    % Rayleigh dissipation function for damping
+    \rayleigh{0.5 * b * \dot{x}^2}
     
     \initial{x=1.0, x_dot=0.0}
     """
@@ -69,7 +69,7 @@ def main():
         coordinates=list(compiler.simulator.coordinates.keys()) if hasattr(compiler.simulator.coordinates, 'keys') else compiler.simulator.coordinates,
         parameters=compiler.simulator.parameters,
         initial_conditions=compiler.simulator.initial_conditions,
-        equations=compiler.simulator.equations
+        equations=compiler.equations
     )
     
     output_dir = os.path.join(os.path.dirname(__file__), "output")

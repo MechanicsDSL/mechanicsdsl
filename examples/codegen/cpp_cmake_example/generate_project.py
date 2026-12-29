@@ -46,7 +46,7 @@ def main():
     \parameter{l2}{1.0}{m}
     \parameter{g}{9.81}{m/s^2}
     
-    # Double pendulum Lagrangian
+    % Double pendulum Lagrangian
     \lagrangian{
         0.5*(m1+m2)*l1^2*\dot{theta1}^2 
         + 0.5*m2*l2^2*\dot{theta2}^2 
@@ -77,7 +77,7 @@ def main():
         coordinates=list(compiler.simulator.coordinates.keys()) if hasattr(compiler.simulator.coordinates, 'keys') else compiler.simulator.coordinates,
         parameters=compiler.simulator.parameters,
         initial_conditions=compiler.simulator.initial_conditions,
-        equations=compiler.simulator.equations
+        equations=compiler.equations
     )
     
     output_dir = os.path.join(os.path.dirname(__file__), "output")

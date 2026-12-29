@@ -79,17 +79,17 @@ pendulum_code = r"""
 \parameter{m}{1.0}{kg}
 \parameter{l}{0.5}{m}
 \parameter{g}{9.81}{m/s^2}
-\parameter{b}{0.1}{1/s}  # Damping coefficient
+\parameter{b}{0.1}{1/s}  % Damping coefficient
 
-# Damped simple pendulum Lagrangian
+% Damped simple pendulum Lagrangian
 \lagrangian{
     0.5 * m * l^2 * \dot{theta}^2 - m * g * l * (1 - \cos{theta})
 }
 
-# Add damping via Rayleigh dissipation
-\dissipation{0.5 * b * l^2 * \dot{theta}^2}
+% Add damping via Rayleigh dissipation
+\rayleigh{0.5 * b * l^2 * \dot{theta}^2}
 
-# Initial conditions
+% Initial conditions
 \initial{theta=0.5, theta_dot=0.0}
 """
 
@@ -113,14 +113,14 @@ def plot_results(solution):
     plt.figure(figsize=(10, 6))
     
     plt.subplot(2, 1, 1)
-    plt.plot(solution['t'], solution['theta'], 'b-', linewidth=0.5)
+    plt.plot(solution['t'], solution['y'][0], 'b-', linewidth=0.5)
     plt.xlabel('Time (s)')
     plt.ylabel('Angle (rad)')
     plt.title('Raspberry Pi Pendulum Simulation')
     plt.grid(True, alpha=0.3)
     
     plt.subplot(2, 1, 2)
-    plt.plot(solution['t'], solution['theta_dot'], 'r-', linewidth=0.5)
+    plt.plot(solution['t'], solution['y'][1], 'r-', linewidth=0.5)
     plt.xlabel('Time (s)')
     plt.ylabel('Angular Velocity (rad/s)')
     plt.grid(True, alpha=0.3)
@@ -142,7 +142,7 @@ def export_for_realtime():
         coordinates=compiler.simulator.coordinates,
         parameters=compiler.simulator.parameters,
         initial_conditions=compiler.simulator.initial_conditions,
-        equations=compiler.simulator.equations
+        equations=compiler.equations
     )
     
     # Generate complete project with ARM optimizations
@@ -184,4 +184,4 @@ if __name__ == "__main__":
     if args.simulate or (not args.export_cpp and not args.use_imu):
         solution = run_simulation()
         plot_results(solution)
-        print(f"Final angle: {solution['theta'][-1]:.4f} rad")
+        print(f"Final angle: {solution['y'][0][-1]:.4f} rad")
