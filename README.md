@@ -2,19 +2,22 @@
 
 # MechanicsDSL
 
+[![PyPI](https://img.shields.io/pypi/v/mechanicsdsl-core)](https://pypi.org/project/mechanicsdsl-core/)
 [![Python CI](https://github.com/MechanicsDSL/mechanicsdsl/actions/workflows/python-app.yml/badge.svg)](https://github.com/MechanicsDSL/mechanicsdsl/actions/workflows/python-app.yml)
-![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)
+[![Documentation Status](https://readthedocs.org/projects/mechanicsdsl/badge/?version=latest)](https://mechanicsdsl.readthedocs.io/en/latest/?badge=latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.17771023.svg)](https://doi.org/10.5281/zenodo.17771023)
-[![Documentation Status](https://readthedocs.org/projects/mechanicsdsl/badge/?version=latest)](https://mechanicsdsl.readthedocs.io/en/latest/?badge=latest)
 
 *Write a Lagrangian. Get a simulation.*
 
----
+MechanicsDSL is a language and compiler for mechanical systems. You write the Lagrangian
+or Hamiltonian in a LaTeX-like notation. The compiler derives the equations of motion with
+SymPy, simulates them, and writes them out as standalone code in twelve languages, from
+Python and C++ to C for a bare-metal ARM Cortex-M.
 
-MechanicsDSL takes you from a Lagrangian to C that runs on a bare-metal microcontroller in one pipeline. You write the Lagrangian or Hamiltonian in a LaTeX-inspired syntax, the symbolic engine (built on SymPy) derives the equations of motion, and the compiler emits standalone code. That code can be a Python script, or it can be libm-free C that cross-compiles cleanly for an ARM Cortex-M4. The whole path from textbook physics to firmware is a single step.
-
-The same compiled system exports to twelve targets in all, including C++, CUDA, Rust, and WebAssembly (see [Code generation](#code-generation)).
+```bash
+pip install mechanicsdsl-core
+```
 
 ```python
 from mechanics_dsl import PhysicsCompiler
@@ -32,156 +35,166 @@ compiler.compile_dsl(r"""
 """)
 
 solution = compiler.simulate(t_span=(0, 10), num_points=1000)
-compiler.plot(solution)
+compiler.animate(solution)          # or plot_energy, plot_phase_space
 ```
 
-## What's in the box
+> **On a version before 2.2.1? Please upgrade.** A coordinate declared as `Length` was held
+> at 1.0 inside the equations of motion, so the simulation was wrong but reported success.
+> See [Project status](#project-status).
 
-| Component | Description |
-|-----------|-------------|
-| **Symbolic engine** | Derives equations of motion from Lagrangians or Hamiltonians, built on SymPy |
-| **Embedded C** | Bare-metal Cortex-M output with no libm dependency, compile-verified under `-Wall -Wextra` |
-| **Code generation** | Twelve targets: C++, Python, Rust, Julia, CUDA, Fortran, MATLAB, JavaScript, OpenMP, WebAssembly, Arduino, ARM |
-| **Input shaping** | Moves cranes, arms and booms without leaving them swinging: `mechanicsdsl shape crane.mdsl --drive x` writes the C for the controller |
-| **JAX backend** | GPU acceleration with JIT compilation and automatic differentiation |
-| **Inverse problems** | Parameter estimation, sensitivity analysis, MCMC uncertainty quantification |
-| **Jupyter integration** | `%%mechanicsdsl` magic commands for interactive notebooks |
-| **Plugin architecture** | Custom physics domains and solvers without modifying the core |
+If you would rather not write Python,
+[MechanicsDSL Studio](https://github.com/MechanicsDSL/mechanicsdsl-desktop) is a desktop
+app for Windows and macOS that does the same with sliders, animation and plots.
 
-> **What is verified in generated code.** The ARM and embedded C paths are compile-verified for Cortex-M4: five representative systems (1-DOF oscillator, pendulum, 2-DOF coupled, 3-DOF attitude, power-in-denominator) cross-compile with `arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -Os -Wall -Wextra` and produce zero warnings. If a system needs a libm function that bare metal can't provide, the generator emits an explicit `#error` naming that function instead of producing code that fails at link time. Generated code is not performance-tuned.
+## What it does
 
-## Installation
-
-```bash
-pip install mechanicsdsl-core
-```
+| | |
+|---|---|
+| **Derives** | Equations of motion from a Lagrangian or Hamiltonian, with holonomic, non-holonomic and rolling constraints, external forces and Rayleigh dissipation |
+| **Simulates** | Adaptive and symplectic integrators, with an optional JAX backend for GPUs and automatic differentiation |
+| **Generates code** | Twelve targets, listed below |
+| **Shapes motion** | Commands that move a crane, arm or boom without leaving it swinging, written as C for the controller |
+| **Fits models** | Parameter estimation, sensitivity analysis and MCMC uncertainty |
+| **Works where you do** | Python, the `mechanicsdsl` command, `%%mechanicsdsl` cells in Jupyter |
 
 Optional extras:
 
 ```bash
-pip install mechanicsdsl-core[jax]      # GPU + autodiff
-pip install mechanicsdsl-core[jupyter]  # Notebook magic
-pip install mechanicsdsl-core[all]      # Everything
+pip install "mechanicsdsl-core[jax]"      # GPU and automatic differentiation
+pip install "mechanicsdsl-core[jupyter]"  # notebook cells
+pip install "mechanicsdsl-core[all]"      # everything
 ```
 
-Requires Python 3.9+. NumPy, SciPy, SymPy, and Matplotlib are installed automatically.
+Python 3.9 or later; tested on 3.10 to 3.13.
 
-## Example: Figure-8 three-body orbit
+## From the command line
 
-```python
-from mechanics_dsl import PhysicsCompiler
-
-code = r"""
-\system{figure8_orbit}
-\defvar{x1}{Position}{m} \defvar{y1}{Position}{m}
-\defvar{x2}{Position}{m} \defvar{y2}{Position}{m}
-\defvar{x3}{Position}{m} \defvar{y3}{Position}{m}
-\defvar{m}{Mass}{kg} \defvar{G}{Grav}{1}
-
-\parameter{m}{1.0}{kg} \parameter{G}{1.0}{1}
-
-\lagrangian{
-    0.5 * m * (\dot{x1}^2 + \dot{y1}^2 + \dot{x2}^2 + \dot{y2}^2 + \dot{x3}^2 + \dot{y3}^2)
-    + G*m^2/\sqrt{(x1-x2)^2 + (y1-y2)^2}
-    + G*m^2/\sqrt{(x2-x3)^2 + (y2-y3)^2}
-    + G*m^2/\sqrt{(x1-x3)^2 + (y1-y3)^2}
-}
-"""
-
-compiler = PhysicsCompiler()
-compiler.compile_dsl(code)
-compiler.simulator.set_initial_conditions({
-    'x1': 0.97000436,  'y1': -0.24308753, 'x1_dot': 0.466203685, 'y1_dot': 0.43236573,
-    'x2': -0.97000436, 'y2': 0.24308753,  'x2_dot': 0.466203685, 'y2_dot': 0.43236573,
-    'x3': 0.0,         'y3': 0.0,         'x3_dot': -0.93240737, 'y3_dot': -0.86473146
-})
-solution = compiler.simulate(t_span=(0, 6.326), num_points=2000)
+```bash
+mechanicsdsl presets                                  # built-in systems
+mechanicsdsl run pendulum.mdsl --t-span 0,20 --animate
+mechanicsdsl compile pendulum.mdsl --target cpp
+mechanicsdsl shape crane.mdsl --drive x               # input shaping
 ```
-
-The [`examples/`](https://github.com/MechanicsDSL/mechanicsdsl/tree/main/examples) directory contains 40+ progressive examples, from harmonic oscillators to SPH fluid dynamics.
 
 ## Code generation
 
-Any compiled system can be exported as standalone code in any of the supported targets:
-
 | Target | Output |
 |--------|--------|
-| ARM | Bare-metal Cortex-M (compile-verified on Cortex-M4), Raspberry Pi / NEON |
-| Arduino | `.ino` embedded sketch |
+| ARM | Bare-metal Cortex-M, or Raspberry Pi with NEON |
+| Arduino | `.ino` sketch |
 | C++ | CMake project with solver |
-| Python | NumPy/SciPy standalone script |
-| Rust | Cargo project, `no_std` option |
-| Julia | DifferentialEquations.jl |
 | CUDA | GPU-parallel solver |
 | Fortran | F90 with LAPACK |
-| MATLAB | `.m` script with `ode45` |
 | JavaScript | Browser or Node.js |
+| Julia | DifferentialEquations.jl |
+| MATLAB | `.m` script with `ode45` |
 | OpenMP | Multi-threaded C++ |
-| WebAssembly | Emscripten WASM |
-
-Modelica is an *integration*
-(`mechanics_dsl.integrations.modelica`) that writes a `.mo` model for an external
-Modelica tool to compile, it isn't a code generator registered with
-`PhysicsCompiler.export()`.
+| Python | NumPy and SciPy script |
+| Rust | Cargo project, `no_std` option |
+| WebAssembly | Emscripten |
 
 ```python
 from mechanics_dsl.codegen.rust import RustGenerator
 
-gen = RustGenerator(
+RustGenerator(
     system_name="pendulum",
     coordinates=compiler.get_coordinates(),
     parameters=compiler.simulator.parameters,
     initial_conditions=compiler.initial_conditions,
     equations=compiler.equations,
-)
-gen.generate("pendulum.rs")
+).generate("pendulum.rs")
 ```
 
-## Validation
+The ARM output is checked by cross-compiling five representative systems for the Cortex-M4
+with `arm-none-eabi-gcc -Wall -Wextra` and no warnings. If a system needs a mathematics
+function that bare metal cannot provide, the generated file stops with an `#error` naming
+it. Generated code is not tuned for speed.
 
-- **Test suite.** Over 2,200 automated tests, run on Python 3.10 to 3.13.
-- **Adversarial stress suite.** 55 cases across six stress axes (degrees of freedom, closed loops, redundant constraints, near-singular mass matrices, extreme mass ratios, deep symbolic nesting), frozen before measurement. The result was zero silent failures: no case returned a wrong answer while reporting success.
-- **Cross-engine comparison.** The engine was measured against Drake and SymPy and adjudicated by an independent closed-form reference written in NumPy alone, which shares no library with any engine under test. MechanicsDSL agrees with that reference to machine precision (≤ 5.5 × 10⁻¹⁵ relative) on every case both could compute. Independent adjudication covers 31 of the 55 cases.
-- **Scope.** This validation work covers classical mechanics: Lagrangian, Hamiltonian, and constrained formulations.
+A Modelica model can also be written, through `mechanics_dsl.integrations.modelica`, for a
+Modelica tool to compile.
 
-The scripts, results, and stated limits are in [`stress_suite/`](https://github.com/MechanicsDSL/mechanicsdsl/tree/main/stress_suite). The study artefacts are archived at [doi:10.5281/zenodo.22315172](https://doi.org/10.5281/zenodo.22315172).
+## How far to trust it
+
+- **Test suite.** Over 2,200 automated tests, on Python 3.10 to 3.13.
+- **Stress suite.** 55 cases chosen before measurement to break an engine: many degrees of
+  freedom, closed loops, redundant constraints, near-singular mass matrices, extreme mass
+  ratios and deeply nested expressions. None returned a wrong answer while reporting
+  success.
+- **Independent reference.** Compared with Drake and SymPy, and judged by a closed-form
+  reference written in NumPy alone. On every case both could compute, MechanicsDSL agrees
+  with it to 5.5 × 10⁻¹⁵ relative or better. The reference covers 31 of the 55 cases.
+- **What that did not catch.** The `Length` defect fixed in 2.2.1 got past both
+  suites; no stress case declared a coordinate that way. Treat the results above as
+  evidence about those 55 cases, not a guarantee about yours, and check a known result
+  before relying on a new model.
+- **Scope.** All of this covers classical mechanics only.
+
+Scripts, results and limits are in
+[`stress_suite/`](https://github.com/MechanicsDSL/mechanicsdsl/tree/main/stress_suite),
+archived at [doi:10.5281/zenodo.22315172](https://doi.org/10.5281/zenodo.22315172).
 
 ## Physics coverage
 
-**Classical mechanics** is the core of the project, and it's the domain the validation above covers: Lagrangian and Hamiltonian formulations; holonomic, non-holonomic, and rolling constraints; Rayleigh dissipation; stability analysis; Noether's theorem; central forces; canonical transformations; normal modes; rigid body dynamics; perturbation theory; collisions; scattering; variable-mass systems; continuous media.
+**Classical mechanics** is the core of the project: Lagrangian and Hamiltonian systems,
+constraints, dissipation, stability, Noether's theorem, central forces, canonical
+transformations, normal modes, rigid bodies, perturbation theory, collisions, scattering,
+variable-mass systems and continuous media.
 
 <details>
-<summary>Other domains (not covered by the stress suite)</summary>
+<summary>Other domains, outside the stress suite</summary>
 
-- **Quantum mechanics**: bound states, scattering, tunneling, WKB approximation, hydrogen atom, Ehrenfest theorem.
+- **Quantum mechanics**: bound states, scattering, tunnelling, WKB, the hydrogen atom.
 - **Electromagnetism**: Lorentz force, cyclotron motion, plane waves, antennas, waveguides, Penning traps.
-- **Relativity**: special (Lorentz boosts, four-vectors, Doppler effect) and general (Schwarzschild and Kerr metrics, geodesics, gravitational lensing, FLRW cosmology).
-- **Statistical mechanics and thermodynamics**: microcanonical, canonical, and grand canonical ensembles; Boltzmann, Fermi-Dirac, and Bose-Einstein distributions; Ising model; heat engines; phase transitions.
-- **Fluid dynamics**: SPH solver with Poly6, Spiky, and viscosity kernels; Tait equation of state; boundary conditions.
+- **Relativity**: Lorentz boosts, four-vectors, Doppler effect; Schwarzschild and Kerr metrics, geodesics, lensing, FLRW cosmology.
+- **Statistical mechanics and thermodynamics**: ensembles, Boltzmann, Fermi-Dirac and Bose-Einstein distributions, the Ising model, heat engines, phase transitions.
+- **Fluid dynamics**: smoothed-particle hydrodynamics with Poly6, Spiky and viscosity kernels.
 
 </details>
 
+## Examples
+
+[`examples/`](https://github.com/MechanicsDSL/mechanicsdsl/tree/main/examples) has more than
+40 Python scripts and 30 notebooks, from a harmonic oscillator to fluid dynamics.
+
+## Related repositories
+
+| Repository | For |
+|------------|-----|
+| [mechanicsdsl-desktop](https://github.com/MechanicsDSL/mechanicsdsl-desktop) | MechanicsDSL Studio, the desktop app |
+| [mechanicsdsl-embedded](https://github.com/MechanicsDSL/mechanicsdsl-embedded) | Arduino, Raspberry Pi, Cortex-M, embedded Rust |
+| [mechanicsdsl-ros2](https://github.com/MechanicsDSL/mechanicsdsl-ros2) | ROS2 packages |
+| [mechanicsdsl-unity](https://github.com/MechanicsDSL/mechanicsdsl-unity) | Unity, Unreal Engine, Godot, .NET |
+| [mechanicsdsl-notebooks](https://github.com/MechanicsDSL/mechanicsdsl-notebooks) | Worked and generated notebooks |
+| [mechanicsdsl-datasets](https://github.com/MechanicsDSL/mechanicsdsl-datasets) | Trajectories with known parameters |
+
 ## Project status
 
-MechanicsDSL is under active development. **2.2.x is the current line.** Release 2.2.1 fixed a defect present since at least 2.0.0: a coordinate declared as `Length` was held at 1.0 inside the equations of motion, so the simulation was wrong but reported success. Release 2.1.3 fixed correctness defects in earlier releases, several of which returned wrong answers while reporting success: a Hamiltonian pathway that silently froze on coupled momenta (a two-link pendulum reported success and never moved), constrained Lagrangian systems that froze, a Modelica export that emitted a failure placeholder as its equation of motion, and a CLI where 10 of 11 targets raised `AttributeError`. If you are on an earlier version, upgrade. The [CHANGELOG](https://github.com/MechanicsDSL/mechanicsdsl/blob/main/CHANGELOG.md) has the full list.
+Under active development; **2.2.x is the current line**. Two releases fixed defects that
+gave wrong answers while reporting success, so anyone on an earlier version should
+upgrade:
 
-Issues, pull requests, and use-case reports are all welcome.
+- **2.2.1** (December 2026): a coordinate declared as `Length` was held at 1.0 in the
+  equations of motion. Present since at least 2.0.0.
+- **2.1.3**: Hamiltonian systems with coupled momenta, and some constrained Lagrangian
+  systems, did not move; the Modelica export wrote a placeholder in place of an equation;
+  most command-line targets failed.
+
+The [changelog](https://github.com/MechanicsDSL/mechanicsdsl/blob/main/CHANGELOG.md) has the
+full list. Issues, pull requests and accounts of how you use it are welcome.
 
 ## Documentation
 
-Full documentation, tutorials, and DSL reference at **[mechanicsdsl.readthedocs.io](https://mechanicsdsl.readthedocs.io/)**.
+Tutorials and the full language reference: **[mechanicsdsl.readthedocs.io](https://mechanicsdsl.readthedocs.io/)**
 
 ## Citing
 
-If you use MechanicsDSL in your work, please cite the software:
-
 > Parsons, N. *MechanicsDSL: A Domain-Specific Language and compiler for physical systems* (v2.2.1). Zenodo. [doi:10.5281/zenodo.17771023](https://doi.org/10.5281/zenodo.17771023)
 
-Citation metadata is also in [`CITATION.cff`](https://github.com/MechanicsDSL/mechanicsdsl/blob/main/CITATION.cff).
+Metadata is in [`CITATION.cff`](https://github.com/MechanicsDSL/mechanicsdsl/blob/main/CITATION.cff).
 
 ## Contributing
 
-Contributions are welcome. See [CONTRIBUTING.md](https://github.com/MechanicsDSL/mechanicsdsl/blob/main/CONTRIBUTING.md) for guidelines.
+See [CONTRIBUTING.md](https://github.com/MechanicsDSL/mechanicsdsl/blob/main/CONTRIBUTING.md).
 
 ## License
 
